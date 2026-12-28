@@ -328,13 +328,21 @@ export class Environment {
       ctx.fillRect(c.x + 4, c.y + 3, c.w - 8, c.h - 6);
 
       // Animated belt cleats
-      const shift = Math.floor((this.time * 60 * c.dir) % 24);
+      const shift = Math.floor((this.time * 75 * c.dir) % 24);
       ctx.fillStyle = accent;
       for (let bx = c.x + 12 + shift; bx < c.x + c.w - 12; bx += 24) {
         if (bx >= c.x + 4 && bx <= c.x + c.w - 8) {
           ctx.fillRect(bx, c.y + 4, 6, c.h - 8);
         }
       }
+
+      // Visual movement direction chevrons
+      ctx.fillStyle = "#bae6fd";
+      ctx.font = "bold 12px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      const arrow = c.dir > 0 ? ">>>" : "<<<";
+      ctx.fillText(arrow, c.x + c.w / 2, c.y + c.h / 2 + 1);
 
       // End rollers
       ctx.fillStyle = metalLight;

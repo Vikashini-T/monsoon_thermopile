@@ -91,7 +91,11 @@ export class Player {
           this.vy = 0;
           this.onGround = true;
           if (p.dir) {
-            this.x += p.dir * 60 * dt;
+            this.x += p.dir * 75 * dt;
+            if (this.x < 0) this.x = 0;
+            if (this.x + this.w > GAME_CONFIG.width) {
+              this.x = GAME_CONFIG.width - this.w;
+            }
           }
           break;
         }
