@@ -32,9 +32,14 @@ const closeInstructionsBtn = document.getElementById("close-instructions-btn");
 const soundBtn = document.getElementById("sound-btn");
 const backToMenuBtn = document.getElementById("back-to-menu-btn");
 const levelCompleteModal = document.getElementById("level-complete-modal");
+const completeTitle = document.getElementById("complete-title");
 const completeSummary = document.getElementById("complete-summary");
 const nextLevelBtn = document.getElementById("next-level-btn");
+const completeRestartBtn = document.getElementById("complete-restart-btn");
 const completeMenuBtn = document.getElementById("complete-menu-btn");
+const gameOverModal = document.getElementById("game-over-modal");
+const retryLevelBtn = document.getElementById("retry-level-btn");
+const gameoverMenuBtn = document.getElementById("gameover-menu-btn");
 const levelButtons = document.querySelectorAll(".level-btn");
 
 const LEVEL_NAMES = {
@@ -63,6 +68,7 @@ function startLevel(level) {
   embers.reset(level);
   doors.reset(level);
   levelCompleteModal.classList.add("hidden");
+  gameOverModal.classList.add("hidden");
   menuOverlay.classList.add("hidden");
   gameHud.classList.remove("hidden");
   hudLevelLabel.textContent = LEVEL_NAMES[level];
@@ -178,22 +184,28 @@ function setupMenu() {
     if (state.soundEnabled) playUiBeep(580);
   });
 
-  backToMenuBtn.addEventListener("click", () => {
+  const returnToMenu = () => {
     playUiBeep(400);
     state.screen = "menu";
     gameHud.classList.add("hidden");
     tutorialBanner.classList.add("hidden");
     levelCompleteModal.classList.add("hidden");
+    gameOverModal.classList.add("hidden");
     menuOverlay.classList.remove("hidden");
+  };
+
+  backToMenuBtn.addEventListener("click", returnToMenu);
+  completeMenuBtn.addEventListener("click", returnToMenu);
+  gameoverMenuBtn.addEventListener("click", returnToMenu);
+
+  completeRestartBtn.addEventListener("click", () => {
+    playUiBeep(660);
+    startLevel(state.selectedLevel);
   });
 
-  completeMenuBtn.addEventListener("click", () => {
-    playUiBeep(400);
-    state.screen = "menu";
-    gameHud.classList.add("hidden");
-    tutorialBanner.classList.add("hidden");
-    levelCompleteModal.classList.add("hidden");
-    menuOverlay.classList.remove("hidden");
+  retryLevelBtn.addEventListener("click", () => {
+    playUiBeep(660);
+    startLevel(state.selectedLevel);
   });
 }
 
@@ -246,13 +258,13 @@ function update(dt) {
       playUiBeep(200);
       state.lives = Math.max(0, state.lives - 1);
       if (state.lives === 0) {
-        state.screen = "menu";
-        gameHud.classList.add("hidden");
-        menuOverlay.classList.remove("hidden");
+        state.screen = "gameover";
+        tutorialBanner.classList.add("hidden");
+        gameOverModal.classList.remove("hidden");
         return;
       }
       player.reset();
-      environment.resetHazards();
+      environment.resetHazards(state.selectedLevel);
     }
     if (doors.checkExitReached(player)) {
       playUiBeep(980);
@@ -269,10 +281,12 @@ function update(dt) {
         `Total Score: <strong>${totalScore}</strong>`;
 
       if (state.selectedLevel < 3) {
+        completeTitle.textContent = "TERRACE POWERED!";
         state.unlockedLevel = Math.max(state.unlockedLevel, state.selectedLevel + 1);
         localStorage.setItem("monsoon_thermopile_unlocked_level", String(state.unlockedLevel));
         nextLevelBtn.classList.remove("hidden");
       } else {
+        completeTitle.textContent = "VICTORY! ALL TERRACES POWERED!";
         nextLevelBtn.classList.add("hidden");
       }
 
