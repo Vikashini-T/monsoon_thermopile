@@ -91,9 +91,12 @@ export class Environment {
     }
   }
 
-  resetHazards() {
-    this.overflowZones[0].level = 0.2;
-    this.overflowZones[1].level = 0.3;
+  resetHazards(level = 1) {
+    const rate = level === 1 ? 0.012 : level === 2 ? 0.045 : 0.065;
+    this.overflowZones[0].level = 0.15;
+    this.overflowZones[0].rate = rate;
+    this.overflowZones[1].level = 0.2;
+    this.overflowZones[1].rate = rate + 0.01;
   }
 
   checkWaterHazard(player) {

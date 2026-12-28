@@ -25,6 +25,7 @@ const hudEnergyLabel = document.getElementById("hud-energy-label");
 const hudActivationsLabel = document.getElementById("hud-activations-label");
 const hudWaterLabel = document.getElementById("hud-water-label");
 const hudConveyorLabel = document.getElementById("hud-conveyor-label");
+const tutorialBanner = document.getElementById("tutorial-banner");
 const playBtn = document.getElementById("play-btn");
 const instructionsBtn = document.getElementById("instructions-btn");
 const closeInstructionsBtn = document.getElementById("close-instructions-btn");
@@ -127,7 +128,7 @@ function setupMenu() {
     state.screen = "playing";
     state.activations = 0;
     state.lives = 3;
-    environment.resetHazards();
+    environment.resetHazards(state.selectedLevel);
     player.reset();
     thermopiles.reset();
     embers.reset();
@@ -159,6 +160,7 @@ function setupMenu() {
     playUiBeep(400);
     state.screen = "menu";
     gameHud.classList.add("hidden");
+    tutorialBanner.classList.add("hidden");
     levelCompleteModal.classList.add("hidden");
     menuOverlay.classList.remove("hidden");
   });
@@ -167,6 +169,7 @@ function setupMenu() {
     playUiBeep(400);
     state.screen = "menu";
     gameHud.classList.add("hidden");
+    tutorialBanner.classList.add("hidden");
     levelCompleteModal.classList.add("hidden");
     menuOverlay.classList.remove("hidden");
   });
@@ -248,6 +251,21 @@ function update(dt) {
     hudConveyorLabel.textContent =
       environment.reversalWarningTimer > 0 ? "⚠️ REVERSING!" : `⇄ ${convDir}`;
     hudConveyorLabel.className = environment.reversalWarningTimer > 0 ? "hud-warn" : "";
+
+    if (state.selectedLevel === 1) {
+      tutorialBanner.classList.remove("hidden");
+      if (doors.door.isOpen) {
+        tutorialBanner.textContent = "Door powered! Head right to the EXIT.";
+      } else if (state.activations >= 1) {
+        tutorialBanner.textContent = "Keep stoking thermopiles or harvesting embers [E] to reach 120 W!";
+      } else if (Math.abs(player.x - player.startX) > 40) {
+        tutorialBanner.textContent = "Press [E] near glowing embers to harvest heat!";
+      } else {
+        tutorialBanner.textContent = "Use A / D or Arrow Keys to move, and SPACE to jump.";
+      }
+    } else {
+      tutorialBanner.classList.add("hidden");
+    }
   }
 }
 

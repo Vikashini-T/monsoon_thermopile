@@ -236,6 +236,22 @@ body {
   to { transform: scale(1.04); }
 }
 
+.tutorial-banner {
+  position: absolute;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(15, 23, 34, 0.92);
+  border: 2px solid #facc15;
+  color: #fef08a;
+  padding: 8px 18px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  z-index: 6;
+  pointer-events: none;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
+}
+
 .hud button {
   pointer-events: auto;
 }
