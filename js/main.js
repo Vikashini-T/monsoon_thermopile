@@ -5,6 +5,7 @@ import { Player } from "./player.js";
 import { ThermopileManager } from "./thermopile.js";
 import { EmberManager } from "./embers.js";
 import { DoorManager } from "./doors.js";
+import { SoundEngine } from "./audio.js";
 
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
@@ -14,6 +15,7 @@ const player = new Player();
 const thermopiles = new ThermopileManager();
 const embers = new EmberManager();
 const doors = new DoorManager();
+const sound = new SoundEngine();
 
 // UI Elements
 const menuOverlay = document.getElementById("menu-overlay");
@@ -89,6 +91,9 @@ function setupInput() {
     if (e.code === "ArrowLeft" || e.code === "KeyA") input.left = true;
     if (e.code === "ArrowRight" || e.code === "KeyD") input.right = true;
     if (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") {
+      if (!input.jump && player.onGround && state.screen === "playing") {
+        sound.playJump();
+      }
       input.jump = true;
       if (state.screen === "playing") e.preventDefault();
     }
@@ -129,20 +134,7 @@ function setupInput() {
 }
 
 function playUiBeep(freq = 520) {
-  if (!state.soundEnabled) return;
-  const AudioCtx = window.AudioContext || window.webkitAudioContext;
-  if (!AudioCtx) return;
-  const audioCtx = new AudioCtx();
-  const osc = audioCtx.createOscillator();
-  const gain = audioCtx.createGain();
-  osc.type = "square";
-  osc.frequency.value = freq;
-  gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
-  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.08);
-  osc.connect(gain);
-  gain.connect(audioCtx.destination);
-  osc.start();
-  osc.stop(audioCtx.currentTime + 0.08);
+  sound.playClick(freq);
 }
 
 function setupMenu() {
@@ -179,6 +171,7 @@ function setupMenu() {
 
   soundBtn.addEventListener("click", () => {
     state.soundEnabled = !state.soundEnabled;
+    sound.setEnabled(state.soundEnabled);
     soundBtn.textContent = `SOUND: ${state.soundEnabled ? "ON" : "OFF"}`;
     soundBtn.setAttribute("aria-pressed", String(state.soundEnabled));
     if (state.soundEnabled) playUiBeep(580);
@@ -252,10 +245,10 @@ function update(dt) {
     doors.update(dt, thermopiles.energy);
 
     if (doors.justOpened) {
-      playUiBeep(880);
+      sound.playDoorOpen();
     }
     if (environment.checkWaterHazard(player)) {
-      playUiBeep(200);
+      sound.playSplash();
       state.lives = Math.max(0, state.lives - 1);
       if (state.lives === 0) {
         state.screen = "gameover";
