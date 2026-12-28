@@ -1,11 +1,13 @@
 import { GAME_CONFIG } from "./config.js";
 import { AssetManager } from "./assets.js";
 import { Environment } from "./environment.js";
+import { Player } from "./player.js";
 
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 const assets = new AssetManager();
 const environment = new Environment();
+const player = new Player();
 
 // UI Elements
 const menuOverlay = document.getElementById("menu-overlay");
@@ -30,6 +32,31 @@ const state = {
   selectedLevel: 1,
   soundEnabled: true,
 };
+
+const input = {
+  left: false,
+  right: false,
+  jump: false,
+};
+
+function setupInput() {
+  window.addEventListener("keydown", (e) => {
+    if (e.code === "ArrowLeft" || e.code === "KeyA") input.left = true;
+    if (e.code === "ArrowRight" || e.code === "KeyD") input.right = true;
+    if (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") {
+      input.jump = true;
+      if (state.screen === "playing") e.preventDefault();
+    }
+  });
+
+  window.addEventListener("keyup", (e) => {
+    if (e.code === "ArrowLeft" || e.code === "KeyA") input.left = false;
+    if (e.code === "ArrowRight" || e.code === "KeyD") input.right = false;
+    if (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") {
+      input.jump = false;
+    }
+  });
+}
 
 function playUiBeep(freq = 520) {
   if (!state.soundEnabled) return;
@@ -61,6 +88,7 @@ function setupMenu() {
   playBtn.addEventListener("click", () => {
     playUiBeep(660);
     state.screen = "playing";
+    player.reset();
     menuOverlay.classList.add("hidden");
     gameHud.classList.remove("hidden");
     hudLevelLabel.textContent = LEVEL_NAMES[state.selectedLevel];
@@ -124,10 +152,17 @@ let lastTime = 0;
 
 function update(dt) {
   environment.update(dt);
+  if (state.screen === "playing") {
+    const solids = [...environment.platforms, ...environment.conveyors];
+    player.update(dt, input, solids);
+  }
 }
 
 function render() {
   environment.render(ctx);
+  if (state.screen === "playing") {
+    player.render(ctx);
+  }
 }
 
 function gameLoop(timestamp) {
@@ -144,6 +179,7 @@ async function init() {
   resizeCanvas();
   window.addEventListener("resize", resizeCanvas);
   setupMenu();
+  setupInput();
 
   await assets.loadAll();
   requestAnimationFrame((timestamp) => {

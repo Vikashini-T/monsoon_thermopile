@@ -1,0 +1,132 @@
+import { GAME_CONFIG } from "./config.js";
+
+export class Player {
+  constructor(x = 180, y = 410) {
+    this.startX = x;
+    this.startY = y;
+    this.w = 28;
+    this.h = 42;
+    this.speed = 260;
+    this.jumpForce = -540;
+    this.gravity = 1350;
+    this.groundY = 615;
+    this.reset();
+  }
+
+  reset() {
+    this.x = this.startX;
+    this.y = this.startY;
+    this.vx = 0;
+    this.vy = 0;
+    this.facing = 1; // 1 = right, -1 = left
+    this.onGround = false;
+    this.animTimer = 0;
+    this.walkFrame = 0;
+  }
+
+  update(dt, input, solids) {
+    // Horizontal movement
+    let moveDir = 0;
+    if (input.left) moveDir -= 1;
+    if (input.right) moveDir += 1;
+
+    this.vx = moveDir * this.speed;
+    if (moveDir !== 0) {
+      this.facing = moveDir;
+    }
+
+    // Jump
+    if (input.jump && this.onGround) {
+      this.vy = this.jumpForce;
+      this.onGround = false;
+    }
+
+    // Gravity
+    this.vy += this.gravity * dt;
+
+    // Move X and clamp to screen bounds
+    this.x += this.vx * dt;
+    if (this.x < 0) this.x = 0;
+    if (this.x + this.w > GAME_CONFIG.width) {
+      this.x = GAME_CONFIG.width - this.w;
+    }
+
+    // Move Y and resolve platform/conveyor/ground collisions (one-way & solid tops)
+    const prevBottom = this.y + this.h;
+    this.y += this.vy * dt;
+    this.onGround = false;
+
+    if (this.vy >= 0) {
+      for (const s of solids) {
+        const withinX = this.x + this.w > s.x + 2 && this.x < s.x + s.w - 2;
+        const crossedTop = prevBottom <= s.y + 6 && this.y + this.h >= s.y;
+        if (withinX && crossedTop) {
+          this.y = s.y - this.h;
+          this.vy = 0;
+          this.onGround = true;
+          if (s.dir) {
+            this.x += s.dir * 60 * dt;
+          }
+          break;
+        }
+      }
+    }
+
+    // Ground terrace collision
+    if (this.y + this.h >= this.groundY) {
+      this.y = this.groundY - this.h;
+      this.vy = 0;
+      this.onGround = true;
+    }
+
+    // Idle & walking animation timing
+    this.animTimer += dt;
+    if (Math.abs(this.vx) > 10 && this.onGround) {
+      if (this.animTimer >= 0.14) {
+        this.animTimer = 0;
+        this.walkFrame = (this.walkFrame + 1) % 4;
+      }
+    } else {
+      this.walkFrame = 0;
+    }
+  }
+
+  render(ctx) {
+    const x = Math.round(this.x);
+    const y = Math.round(this.y);
+    const isMoving = Math.abs(this.vx) > 10 && this.onGround;
+    const idleBob = !isMoving && this.onGround ? Math.round(Math.sin(this.animTimer * 4) * 1.5) : 0;
+    const legOffset = isMoving ? (this.walkFrame % 2 === 0 ? 3 : -3) : 0;
+
+    // Shadow
+    if (this.onGround) {
+      ctx.fillStyle = "rgba(0, 0, 0, 0.3)";
+      ctx.fillRect(x + 2, y + this.h - 2, this.w - 4, 4);
+    }
+
+    // Boots / legs
+    ctx.fillStyle = "#1e293b";
+    ctx.fillRect(x + 5, y + 32 + (legOffset > 0 ? -2 : 0), 7, 10);
+    ctx.fillRect(x + 16, y + 32 + (legOffset < 0 ? -2 : 0), 7, 10);
+
+    // Yellow monsoon raincoat torso
+    ctx.fillStyle = "#eab308";
+    ctx.fillRect(x + 3, y + 14 + idleBob, this.w - 6, 19);
+    ctx.fillStyle = "#ca8a04";
+    ctx.fillRect(x + 3, y + 27 + idleBob, this.w - 6, 6);
+
+    // Head
+    ctx.fillStyle = "#fed7aa";
+    ctx.fillRect(x + 6, y + 4 + idleBob, 16, 11);
+
+    // Eyes (facing direction)
+    ctx.fillStyle = "#0f172a";
+    const eyeX = this.facing === 1 ? x + 16 : x + 8;
+    ctx.fillRect(eyeX, y + 8 + idleBob, 3, 3);
+
+    // Traditional conical/rain hat
+    ctx.fillStyle = "#f97316";
+    ctx.fillRect(x + 1, y + 2 + idleBob, this.w - 2, 4);
+    ctx.fillRect(x + 6, y - 2 + idleBob, 16, 4);
+  }
+}
