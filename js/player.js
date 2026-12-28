@@ -24,7 +24,9 @@ export class Player {
     this.walkFrame = 0;
   }
 
-  update(dt, input, solids) {
+  update(dt, input, colliders) {
+    const { solids = [], oneWayPlatforms = [] } = colliders;
+
     // Horizontal movement
     let moveDir = 0;
     if (input.left) moveDir -= 1;
@@ -44,35 +46,63 @@ export class Player {
     // Gravity
     this.vy += this.gravity * dt;
 
-    // Move X and clamp to screen bounds
+    // Move X and resolve solid wall/sluice collisions
     this.x += this.vx * dt;
+    for (const s of solids) {
+      if (this.intersects(s)) {
+        if (this.vx > 0) {
+          this.x = s.x - this.w;
+        } else if (this.vx < 0) {
+          this.x = s.x + s.w;
+        }
+      }
+    }
+
+    // Clamp to playable screen bounds (X)
     if (this.x < 0) this.x = 0;
     if (this.x + this.w > GAME_CONFIG.width) {
       this.x = GAME_CONFIG.width - this.w;
     }
 
-    // Move Y and resolve platform/conveyor/ground collisions (one-way & solid tops)
+    // Move Y and resolve solid + one-way platform collisions
     const prevBottom = this.y + this.h;
     this.y += this.vy * dt;
     this.onGround = false;
 
-    if (this.vy >= 0) {
-      for (const s of solids) {
-        const withinX = this.x + this.w > s.x + 2 && this.x < s.x + s.w - 2;
-        const crossedTop = prevBottom <= s.y + 6 && this.y + this.h >= s.y;
-        if (withinX && crossedTop) {
+    for (const s of solids) {
+      if (this.intersects(s)) {
+        if (this.vy > 0) {
           this.y = s.y - this.h;
           this.vy = 0;
           this.onGround = true;
-          if (s.dir) {
-            this.x += s.dir * 60 * dt;
+        } else if (this.vy < 0) {
+          this.y = s.y + s.h;
+          this.vy = 0;
+        }
+      }
+    }
+
+    if (this.vy >= 0) {
+      for (const p of oneWayPlatforms) {
+        const withinX = this.x + this.w > p.x + 2 && this.x < p.x + p.w - 2;
+        const crossedTop = prevBottom <= p.y + 6 && this.y + this.h >= p.y;
+        if (withinX && crossedTop) {
+          this.y = p.y - this.h;
+          this.vy = 0;
+          this.onGround = true;
+          if (p.dir) {
+            this.x += p.dir * 60 * dt;
           }
           break;
         }
       }
     }
 
-    // Ground terrace collision
+    // Clamp to playable screen top and ground terrace
+    if (this.y < 0) {
+      this.y = 0;
+      if (this.vy < 0) this.vy = 0;
+    }
     if (this.y + this.h >= this.groundY) {
       this.y = this.groundY - this.h;
       this.vy = 0;
@@ -89,6 +119,15 @@ export class Player {
     } else {
       this.walkFrame = 0;
     }
+  }
+
+  intersects(rect) {
+    return (
+      this.x < rect.x + rect.w &&
+      this.x + this.w > rect.x &&
+      this.y < rect.y + rect.h &&
+      this.y + this.h > rect.y
+    );
   }
 
   render(ctx) {

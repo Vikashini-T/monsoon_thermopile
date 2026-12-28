@@ -153,8 +153,7 @@ let lastTime = 0;
 function update(dt) {
   environment.update(dt);
   if (state.screen === "playing") {
-    const solids = [...environment.platforms, ...environment.conveyors];
-    player.update(dt, input, solids);
+    player.update(dt, input, environment.getColliders());
   }
 }
 

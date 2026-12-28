@@ -18,15 +18,25 @@ export class Environment {
       speed: 420 + (i % 4) * 55,
     }));
 
-    // Gameplay-clear wooden platforms & conveyors
+    // Gameplay-clear wooden platforms, bridges & conveyors
     this.platforms = [
       { x: 140, y: 470, w: 220, h: 20 },
       { x: 880, y: 350, w: 210, h: 20 },
     ];
 
+    this.bridges = [
+      { x: 690, y: 410, w: 96, h: 16 },
+    ];
+
     this.conveyors = [
       { x: 410, y: 420, w: 260, h: 22, dir: 1 },
       { x: 520, y: 555, w: 300, h: 22, dir: -1 },
+    ];
+
+    // Solid terrace retaining walls & sluice structures
+    this.walls = [
+      { x: 0, y: 495, w: 48, h: 120 },
+      { x: 1232, y: 495, w: 48, h: 120 },
     ];
 
     // Sluice gates along the hillside water channels
@@ -56,6 +66,17 @@ export class Environment {
     }
   }
 
+  getColliders() {
+    const solids = [...this.walls];
+    for (const gate of this.sluiceGates) {
+      if (!gate.open) {
+        solids.push({ x: gate.x - 4, y: gate.y - 10, w: gate.w + 8, h: gate.h + 14 });
+      }
+    }
+    const oneWayPlatforms = [...this.platforms, ...this.bridges, ...this.conveyors];
+    return { solids, oneWayPlatforms };
+  }
+
   render(ctx) {
     const { width, height } = GAME_CONFIG;
     ctx.imageSmoothingEnabled = false;
@@ -67,7 +88,9 @@ export class Environment {
     this.drawTraditionalScenery(ctx);
     this.drawWaterChannels(ctx);
     this.drawSluiceGates(ctx);
+    this.drawWalls(ctx);
     this.drawPlatforms(ctx);
+    this.drawBridges(ctx);
     this.drawConveyors(ctx);
     this.drawRain(ctx);
   }
@@ -244,6 +267,28 @@ export class Environment {
       // Status indicator light
       ctx.fillStyle = gate.open ? primary : accent;
       ctx.fillRect(gate.x + 6, gate.y - 16, 10, 6);
+    }
+  }
+
+  drawWalls(ctx) {
+    const { bundStone, metalDark } = GAME_CONFIG.colors;
+    for (const w of this.walls) {
+      ctx.fillStyle = bundStone;
+      ctx.fillRect(w.x, w.y, w.w, w.h);
+      ctx.fillStyle = metalDark;
+      ctx.fillRect(w.x, w.y, w.w, 8);
+    }
+  }
+
+  drawBridges(ctx) {
+    const { woodLight, woodDark } = GAME_CONFIG.colors;
+    for (const b of this.bridges) {
+      ctx.fillStyle = woodDark;
+      ctx.fillRect(b.x, b.y, b.w, b.h);
+      ctx.fillStyle = woodLight;
+      for (let bx = b.x + 2; bx < b.x + b.w - 4; bx += 12) {
+        ctx.fillRect(bx, b.y + 2, 9, 6);
+      }
     }
   }
 
