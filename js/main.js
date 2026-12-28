@@ -59,8 +59,8 @@ function startLevel(level) {
   state.lives = 3;
   environment.resetHazards(level);
   player.reset();
-  thermopiles.reset();
-  embers.reset();
+  thermopiles.reset(level);
+  embers.reset(level);
   doors.reset(level);
   levelCompleteModal.classList.add("hidden");
   menuOverlay.classList.add("hidden");
@@ -229,8 +229,7 @@ function update(dt) {
   environment.update(dt);
   if (state.screen === "playing") {
     const colliders = environment.getColliders();
-    const doorSolid = doors.getSolidCollider();
-    if (doorSolid) colliders.solids.push(doorSolid);
+    colliders.solids.push(...doors.getSolidColliders());
 
     player.update(dt, input, colliders);
     embers.update(dt);

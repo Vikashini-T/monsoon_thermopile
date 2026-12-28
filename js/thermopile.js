@@ -32,13 +32,49 @@ export class ThermopileManager {
     ];
   }
 
-  reset() {
+  reset(level = 1) {
     this.energy = 0;
     this.sparks = [];
-    this.units[0].hotTemp = 82;
-    this.units[0].coldTemp = 24;
-    this.units[1].hotTemp = 76;
-    this.units[1].coldTemp = 40;
+    this.units = [
+      {
+        id: 1,
+        x: 260,
+        y: 238,
+        w: 56,
+        h: 36,
+        gateIndex: 0,
+        hotTemp: 82,
+        coldTemp: 24,
+        generating: false,
+        sparkTimer: 0,
+      },
+      {
+        id: 2,
+        x: 610,
+        y: 358,
+        w: 56,
+        h: 36,
+        gateIndex: 1,
+        hotTemp: 76,
+        coldTemp: 40,
+        generating: false,
+        sparkTimer: 0,
+      },
+    ];
+    if (level >= 2) {
+      this.units.push({
+        id: 3,
+        x: 910,
+        y: 238,
+        w: 56,
+        h: 36,
+        gateIndex: 2,
+        hotTemp: 72,
+        coldTemp: 42,
+        generating: false,
+        sparkTimer: 0,
+      });
+    }
   }
 
   update(dt, sluiceGates) {

@@ -8,7 +8,7 @@ export class EmberManager {
     this.reset();
   }
 
-  reset() {
+  reset(level = 1) {
     this.particles = [];
     this.rings = [];
     this.embers = [
@@ -18,6 +18,12 @@ export class EmberManager {
       { x: 960, y: 326, heat: 85, exhausted: false, flicker: 0.7 },
       { x: 380, y: 591, heat: 90, exhausted: false, flicker: 1.9 },
     ];
+    if (level >= 2) {
+      this.embers.push(
+        { x: 450, y: 336, heat: 90, exhausted: false, flicker: 0.4 },
+        { x: 1030, y: 451, heat: 95, exhausted: false, flicker: 1.5 }
+      );
+    }
   }
 
   update(dt) {

@@ -92,11 +92,56 @@ export class Environment {
   }
 
   resetHazards(level = 1) {
+    this.loadLevel(level);
+  }
+
+  loadLevel(level = 1) {
     const rate = level === 1 ? 0.012 : level === 2 ? 0.045 : 0.065;
-    this.overflowZones[0].level = 0.15;
-    this.overflowZones[0].rate = rate;
-    this.overflowZones[1].level = 0.2;
-    this.overflowZones[1].rate = rate + 0.01;
+
+    if (level >= 2) {
+      this.platforms = [
+        { x: 110, y: 475, w: 200, h: 20 },
+        { x: 380, y: 360, w: 180, h: 20 },
+        { x: 860, y: 345, w: 220, h: 20 },
+        { x: 960, y: 475, w: 160, h: 20 },
+      ];
+      this.bridges = [
+        { x: 690, y: 410, w: 96, h: 16 },
+        { x: 310, y: 410, w: 80, h: 16 },
+      ];
+      this.conveyors = [
+        { x: 400, y: 425, w: 360, h: 22, dir: 1 },
+        { x: 440, y: 555, w: 380, h: 22, dir: -1 },
+      ];
+      this.sluiceGates = [
+        { x: 350, y: 274, w: 22, h: 48, open: true },
+        { x: 760, y: 394, w: 22, h: 48, open: false },
+        { x: 980, y: 274, w: 22, h: 48, open: false },
+      ];
+      this.overflowZones = [
+        { x: 220, y: 585, w: 130, maxH: 30, level: 0.2, rate },
+        { x: 560, y: 585, w: 120, maxH: 30, level: 0.25, rate: rate + 0.01 },
+        { x: 860, y: 585, w: 140, maxH: 30, level: 0.3, rate: rate + 0.015 },
+      ];
+    } else {
+      this.platforms = [
+        { x: 140, y: 470, w: 220, h: 20 },
+        { x: 880, y: 350, w: 210, h: 20 },
+      ];
+      this.bridges = [{ x: 690, y: 410, w: 96, h: 16 }];
+      this.conveyors = [
+        { x: 410, y: 420, w: 260, h: 22, dir: 1 },
+        { x: 520, y: 555, w: 300, h: 22, dir: -1 },
+      ];
+      this.sluiceGates = [
+        { x: 350, y: 274, w: 22, h: 48, open: true },
+        { x: 760, y: 394, w: 22, h: 48, open: false },
+      ];
+      this.overflowZones = [
+        { x: 240, y: 585, w: 130, maxH: 30, level: 0.15, rate },
+        { x: 840, y: 585, w: 150, maxH: 30, level: 0.2, rate: rate + 0.01 },
+      ];
+    }
   }
 
   checkWaterHazard(player) {
