@@ -20,8 +20,11 @@ const menuOverlay = document.getElementById("menu-overlay");
 const instructionsModal = document.getElementById("instructions-modal");
 const gameHud = document.getElementById("game-hud");
 const hudLevelLabel = document.getElementById("hud-level-label");
+const hudLivesLabel = document.getElementById("hud-lives-label");
 const hudEnergyLabel = document.getElementById("hud-energy-label");
 const hudActivationsLabel = document.getElementById("hud-activations-label");
+const hudWaterLabel = document.getElementById("hud-water-label");
+const hudConveyorLabel = document.getElementById("hud-conveyor-label");
 const playBtn = document.getElementById("play-btn");
 const instructionsBtn = document.getElementById("instructions-btn");
 const closeInstructionsBtn = document.getElementById("close-instructions-btn");
@@ -42,6 +45,7 @@ const state = {
   selectedLevel: 1,
   soundEnabled: true,
   activations: 0,
+  lives: 3,
 };
 
 const input = {
@@ -122,6 +126,7 @@ function setupMenu() {
     playUiBeep(660);
     state.screen = "playing";
     state.activations = 0;
+    state.lives = 3;
     environment.resetHazards();
     player.reset();
     thermopiles.reset();
@@ -215,6 +220,13 @@ function update(dt) {
     }
     if (environment.checkWaterHazard(player)) {
       playUiBeep(200);
+      state.lives = Math.max(0, state.lives - 1);
+      if (state.lives === 0) {
+        state.screen = "menu";
+        gameHud.classList.add("hidden");
+        menuOverlay.classList.remove("hidden");
+        return;
+      }
       player.reset();
       environment.resetHazards();
     }
@@ -224,8 +236,18 @@ function update(dt) {
       levelCompleteModal.classList.remove("hidden");
     }
 
-    hudEnergyLabel.textContent = `ENERGY: ${Math.floor(thermopiles.energy)} W`;
-    hudActivationsLabel.textContent = `ACTIVATIONS: ${state.activations}`;
+    const maxWater = Math.max(...environment.overflowZones.map((z) => z.level));
+    const waterPct = Math.round(maxWater * 100);
+    hudLivesLabel.textContent = "❤️ ".repeat(state.lives).trim();
+    hudEnergyLabel.textContent = `⚡ ${Math.floor(thermopiles.energy)} / ${doors.door.requiredEnergy} W`;
+    hudActivationsLabel.textContent = `🔥 ${state.activations}`;
+    hudWaterLabel.textContent = `🌊 ${waterPct}%`;
+    hudWaterLabel.className = waterPct >= 85 ? "hud-danger" : waterPct >= 60 ? "hud-warn" : "";
+
+    const convDir = environment.conveyors[0].dir > 0 ? ">>>" : "<<<";
+    hudConveyorLabel.textContent =
+      environment.reversalWarningTimer > 0 ? "⚠️ REVERSING!" : `⇄ ${convDir}`;
+    hudConveyorLabel.className = environment.reversalWarningTimer > 0 ? "hud-warn" : "";
   }
 }
 
