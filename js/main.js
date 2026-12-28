@@ -1,9 +1,11 @@
 import { GAME_CONFIG } from "./config.js";
 import { AssetManager } from "./assets.js";
+import { Environment } from "./environment.js";
 
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 const assets = new AssetManager();
+const environment = new Environment();
 
 // Set fixed internal resolution
 canvas.width = GAME_CONFIG.width;
@@ -37,47 +39,11 @@ function resizeCanvas() {
 let lastTime = 0;
 
 function update(dt) {
-  // Game state updates will go here in later phases
-  void dt;
+  environment.update(dt);
 }
 
 function render() {
-  const { width, height, colors, title } = GAME_CONFIG;
-
-  ctx.fillStyle = colors.background;
-  ctx.fillRect(0, 0, width, height);
-
-  // Subtle background grid
-  ctx.strokeStyle = colors.grid;
-  ctx.lineWidth = 1;
-  const step = 40;
-  for (let x = 0; x <= width; x += step) {
-    ctx.beginPath();
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x, height);
-    ctx.stroke();
-  }
-  for (let y = 0; y <= height; y += step) {
-    ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.lineTo(width, y);
-    ctx.stroke();
-  }
-
-  // Title placeholder
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillStyle = colors.text;
-  ctx.font = "bold 56px system-ui, sans-serif";
-  ctx.fillText(title, width / 2, height / 2 - 20);
-
-  ctx.fillStyle = colors.primary;
-  ctx.font = "20px system-ui, sans-serif";
-  ctx.fillText(
-    `Internal Resolution: ${width} × ${height} | Ready`,
-    width / 2,
-    height / 2 + 34
-  );
+  environment.render(ctx);
 }
 
 function gameLoop(timestamp) {

@@ -1,0 +1,313 @@
+import { GAME_CONFIG } from "./config.js";
+
+export class Environment {
+  constructor() {
+    this.time = 0;
+
+    this.clouds = [
+      { x: 90, y: 58, w: 190, h: 42, speed: 12 },
+      { x: 420, y: 38, w: 240, h: 52, speed: 8 },
+      { x: 820, y: 68, w: 210, h: 44, speed: 15 },
+      { x: 1120, y: 42, w: 170, h: 38, speed: 10 },
+    ];
+
+    this.raindrops = Array.from({ length: 90 }, (_, i) => ({
+      x: (i * 97) % GAME_CONFIG.width,
+      y: (i * 53) % GAME_CONFIG.height,
+      len: 10 + (i % 3) * 4,
+      speed: 420 + (i % 4) * 55,
+    }));
+
+    // Gameplay-clear wooden platforms & conveyors
+    this.platforms = [
+      { x: 140, y: 470, w: 220, h: 20 },
+      { x: 880, y: 350, w: 210, h: 20 },
+    ];
+
+    this.conveyors = [
+      { x: 410, y: 420, w: 260, h: 22, dir: 1 },
+      { x: 520, y: 555, w: 300, h: 22, dir: -1 },
+    ];
+
+    // Sluice gates along the hillside water channels
+    this.sluiceGates = [
+      { x: 350, y: 274, w: 22, h: 48, open: true },
+      { x: 760, y: 394, w: 22, h: 48, open: false },
+    ];
+  }
+
+  update(dt) {
+    this.time += dt;
+
+    for (const cloud of this.clouds) {
+      cloud.x += cloud.speed * dt;
+      if (cloud.x - 40 > GAME_CONFIG.width) {
+        cloud.x = -cloud.w - 40;
+      }
+    }
+
+    for (const drop of this.raindrops) {
+      drop.x -= drop.speed * 0.18 * dt;
+      drop.y += drop.speed * dt;
+      if (drop.y > GAME_CONFIG.height) {
+        drop.y = -drop.len;
+        drop.x = (drop.x + GAME_CONFIG.width + 80) % GAME_CONFIG.width;
+      }
+    }
+  }
+
+  render(ctx) {
+    const { width, height } = GAME_CONFIG;
+    ctx.imageSmoothingEnabled = false;
+
+    this.drawSky(ctx, width, height);
+    this.drawMountains(ctx, width, height);
+    this.drawClouds(ctx);
+    this.drawTerracedPaddies(ctx, width, height);
+    this.drawTraditionalScenery(ctx);
+    this.drawWaterChannels(ctx);
+    this.drawSluiceGates(ctx);
+    this.drawPlatforms(ctx);
+    this.drawConveyors(ctx);
+    this.drawRain(ctx);
+  }
+
+  drawSky(ctx, width, height) {
+    const { skyTop, skyBottom } = GAME_CONFIG.colors;
+    const grad = ctx.createLinearGradient(0, 0, 0, height * 0.55);
+    grad.addColorStop(0, skyTop);
+    grad.addColorStop(1, skyBottom);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, width, height);
+  }
+
+  drawMountains(ctx, width, height) {
+    const { mountainFar, mountainMid } = GAME_CONFIG.colors;
+
+    // Far mountain range
+    ctx.fillStyle = mountainFar;
+    ctx.beginPath();
+    ctx.moveTo(0, 290);
+    ctx.lineTo(140, 175);
+    ctx.lineTo(290, 240);
+    ctx.lineTo(470, 145);
+    ctx.lineTo(660, 235);
+    ctx.lineTo(860, 160);
+    ctx.lineTo(1060, 230);
+    ctx.lineTo(1280, 170);
+    ctx.lineTo(width, height);
+    ctx.lineTo(0, height);
+    ctx.closePath();
+    ctx.fill();
+
+    // Midground misty ridges
+    ctx.fillStyle = mountainMid;
+    ctx.beginPath();
+    ctx.moveTo(0, 320);
+    ctx.lineTo(210, 220);
+    ctx.lineTo(390, 275);
+    ctx.lineTo(610, 210);
+    ctx.lineTo(810, 270);
+    ctx.lineTo(1020, 215);
+    ctx.lineTo(1280, 260);
+    ctx.lineTo(width, height);
+    ctx.lineTo(0, height);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  drawClouds(ctx) {
+    const { cloudDark, cloudLight } = GAME_CONFIG.colors;
+    for (const c of this.clouds) {
+      const x = Math.round(c.x);
+      const y = Math.round(c.y);
+
+      ctx.fillStyle = cloudDark;
+      ctx.fillRect(x, y + 12, c.w, c.h - 12);
+      ctx.fillRect(x + 24, y, c.w - 48, c.h);
+
+      ctx.fillStyle = cloudLight;
+      ctx.fillRect(x + 12, y + 14, c.w - 28, 12);
+      ctx.fillRect(x + 36, y + 4, c.w - 72, 14);
+    }
+  }
+
+  drawTerracedPaddies(ctx, width, height) {
+    const { paddyLight, paddyMid, paddyDark, bundEarth, bundStone } = GAME_CONFIG.colors;
+
+    const terraces = [
+      { y: 270, h: 110, color: paddyLight, bund: bundEarth },
+      { y: 380, h: 115, color: paddyMid, bund: bundStone },
+      { y: 495, h: 120, color: paddyDark, bund: bundEarth },
+      { y: 615, h: 105, color: paddyMid, bund: bundStone },
+    ];
+
+    terraces.forEach((t, idx) => {
+      ctx.fillStyle = t.color;
+      ctx.fillRect(0, t.y, width, t.h);
+
+      // Stepped bund wall
+      ctx.fillStyle = t.bund;
+      ctx.fillRect(0, t.y, width, 10);
+
+      // Pixel-art rice stalk tufts
+      ctx.fillStyle = idx % 2 === 0 ? "#88d463" : "#5ca843";
+      for (let x = 20 + idx * 14; x < width - 20; x += 36) {
+        const sway = Math.round(Math.sin(this.time * 2.5 + x * 0.05) * 1.5);
+        ctx.fillRect(x + sway, t.y + 24, 3, 10);
+        ctx.fillRect(x + 6 + sway, t.y + 22, 3, 12);
+      }
+    });
+  }
+
+  drawTraditionalScenery(ctx) {
+    const { woodDark, woodLight, terracotta, paddyDark } = GAME_CONFIG.colors;
+
+    // Traditional hillside stilt hut on left terrace
+    const hx = 78;
+    const hy = 208;
+    // Stilts
+    ctx.fillStyle = woodDark;
+    ctx.fillRect(hx + 10, hy + 48, 8, 22);
+    ctx.fillRect(hx + 78, hy + 48, 8, 22);
+    // Hut body
+    ctx.fillStyle = woodLight;
+    ctx.fillRect(hx + 6, hy + 18, 84, 32);
+    ctx.fillStyle = "#1e293b";
+    ctx.fillRect(hx + 22, hy + 26, 16, 16);
+    ctx.fillRect(hx + 56, hy + 26, 16, 16);
+    // Terracotta pitched roof
+    ctx.fillStyle = terracotta;
+    ctx.fillRect(hx - 4, hy + 10, 104, 10);
+    ctx.fillRect(hx + 8, hy, 80, 10);
+
+    // Palm / banana trees on right hillside
+    const trees = [
+      { x: 1140, y: 235 },
+      { x: 1205, y: 250 },
+    ];
+    for (const tree of trees) {
+      ctx.fillStyle = woodDark;
+      ctx.fillRect(tree.x, tree.y, 10, 48);
+      ctx.fillStyle = paddyDark;
+      ctx.fillRect(tree.x - 22, tree.y - 8, 54, 10);
+      ctx.fillRect(tree.x - 14, tree.y - 16, 38, 8);
+    }
+  }
+
+  drawWaterChannels(ctx) {
+    const { waterDeep, waterMid, waterFoam, bundStone } = GAME_CONFIG.colors;
+
+    // Upper sluice channel
+    this.drawChannelSegment(ctx, 180, 290, 920, 28, waterDeep, waterMid, waterFoam, bundStone);
+    // Vertical drop chute
+    this.drawChannelSegment(ctx, 720, 318, 36, 94, waterDeep, waterMid, waterFoam, bundStone);
+    // Lower sluice channel
+    this.drawChannelSegment(ctx, 240, 410, 860, 28, waterDeep, waterMid, waterFoam, bundStone);
+  }
+
+  drawChannelSegment(ctx, x, y, w, h, deep, mid, foam, stone) {
+    ctx.fillStyle = stone;
+    ctx.fillRect(x - 4, y - 4, w + 8, h + 8);
+    ctx.fillStyle = deep;
+    ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = mid;
+    ctx.fillRect(x + 2, y + 4, w - 4, h - 8);
+
+    // Animated water flow highlights
+    ctx.fillStyle = foam;
+    const offset = Math.floor((this.time * 90) % 48);
+    if (w > h) {
+      for (let fx = x + offset; fx < x + w - 16; fx += 48) {
+        ctx.fillRect(fx, y + Math.floor(h / 2) - 2, 14, 4);
+      }
+    } else {
+      for (let fy = y + offset; fy < y + h - 14; fy += 32) {
+        ctx.fillRect(x + Math.floor(w / 2) - 2, fy, 4, 10);
+      }
+    }
+  }
+
+  drawSluiceGates(ctx) {
+    const { metalDark, metalLight, accent, primary } = GAME_CONFIG.colors;
+
+    for (const gate of this.sluiceGates) {
+      // Gate frame
+      ctx.fillStyle = metalDark;
+      ctx.fillRect(gate.x - 4, gate.y - 10, gate.w + 8, gate.h + 14);
+
+      // Gate panel (raised when open, lowered when closed)
+      const panelY = gate.open ? gate.y - 8 : gate.y + 10;
+      ctx.fillStyle = metalLight;
+      ctx.fillRect(gate.x, panelY, gate.w, gate.h - 14);
+
+      // Status indicator light
+      ctx.fillStyle = gate.open ? primary : accent;
+      ctx.fillRect(gate.x + 6, gate.y - 16, 10, 6);
+    }
+  }
+
+  drawPlatforms(ctx) {
+    const { woodLight, woodMid, woodDark } = GAME_CONFIG.colors;
+
+    for (const p of this.platforms) {
+      // Support posts
+      ctx.fillStyle = woodDark;
+      ctx.fillRect(p.x + 12, p.y + p.h, 10, 42);
+      ctx.fillRect(p.x + p.w - 22, p.y + p.h, 10, 42);
+
+      // Wooden deck
+      ctx.fillStyle = woodMid;
+      ctx.fillRect(p.x, p.y, p.w, p.h);
+      ctx.fillStyle = woodLight;
+      ctx.fillRect(p.x, p.y, p.w, 6);
+
+      // Plank seams
+      ctx.fillStyle = woodDark;
+      for (let px = p.x + 24; px < p.x + p.w; px += 24) {
+        ctx.fillRect(px, p.y, 2, p.h);
+      }
+    }
+  }
+
+  drawConveyors(ctx) {
+    const { woodDark, metalDark, metalLight, accent } = GAME_CONFIG.colors;
+
+    for (const c of this.conveyors) {
+      // Frame
+      ctx.fillStyle = woodDark;
+      ctx.fillRect(c.x, c.y, c.w, c.h);
+
+      // Belt surface
+      ctx.fillStyle = metalDark;
+      ctx.fillRect(c.x + 4, c.y + 3, c.w - 8, c.h - 6);
+
+      // Animated belt cleats
+      const shift = Math.floor((this.time * 60 * c.dir) % 24);
+      ctx.fillStyle = accent;
+      for (let bx = c.x + 12 + shift; bx < c.x + c.w - 12; bx += 24) {
+        if (bx >= c.x + 4 && bx <= c.x + c.w - 8) {
+          ctx.fillRect(bx, c.y + 4, 6, c.h - 8);
+        }
+      }
+
+      // End rollers
+      ctx.fillStyle = metalLight;
+      ctx.fillRect(c.x + 2, c.y + 5, 8, c.h - 10);
+      ctx.fillRect(c.x + c.w - 10, c.y + 5, 8, c.h - 10);
+    }
+  }
+
+  drawRain(ctx) {
+    ctx.strokeStyle = GAME_CONFIG.colors.rain;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (const drop of this.raindrops) {
+      const x = Math.round(drop.x);
+      const y = Math.round(drop.y);
+      ctx.moveTo(x, y);
+      ctx.lineTo(x - 3, y + drop.len);
+    }
+    ctx.stroke();
+  }
+}
