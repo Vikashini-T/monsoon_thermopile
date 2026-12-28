@@ -32,6 +32,8 @@ const closeInstructionsBtn = document.getElementById("close-instructions-btn");
 const soundBtn = document.getElementById("sound-btn");
 const backToMenuBtn = document.getElementById("back-to-menu-btn");
 const levelCompleteModal = document.getElementById("level-complete-modal");
+const completeSummary = document.getElementById("complete-summary");
+const nextLevelBtn = document.getElementById("next-level-btn");
 const completeMenuBtn = document.getElementById("complete-menu-btn");
 const levelButtons = document.querySelectorAll(".level-btn");
 
@@ -42,12 +44,33 @@ const LEVEL_NAMES = {
 };
 
 const state = {
-  screen: "menu", // "menu" | "playing"
+  screen: "menu", // "menu" | "playing" | "complete"
   selectedLevel: 1,
+  unlockedLevel: Number(localStorage.getItem("monsoon_thermopile_unlocked_level")) || 1,
   soundEnabled: true,
   activations: 0,
   lives: 3,
 };
+
+function startLevel(level) {
+  state.selectedLevel = level;
+  state.screen = "playing";
+  state.activations = 0;
+  state.lives = 3;
+  environment.resetHazards(level);
+  player.reset();
+  thermopiles.reset();
+  embers.reset();
+  doors.reset(level);
+  levelCompleteModal.classList.add("hidden");
+  menuOverlay.classList.add("hidden");
+  gameHud.classList.remove("hidden");
+  hudLevelLabel.textContent = LEVEL_NAMES[level];
+
+  levelButtons.forEach((b) => {
+    b.classList.toggle("active", Number(b.dataset.level) === level);
+  });
+}
 
 const input = {
   left: false,
@@ -125,18 +148,14 @@ function setupMenu() {
 
   playBtn.addEventListener("click", () => {
     playUiBeep(660);
-    state.screen = "playing";
-    state.activations = 0;
-    state.lives = 3;
-    environment.resetHazards(state.selectedLevel);
-    player.reset();
-    thermopiles.reset();
-    embers.reset();
-    doors.reset(state.selectedLevel);
-    levelCompleteModal.classList.add("hidden");
-    menuOverlay.classList.add("hidden");
-    gameHud.classList.remove("hidden");
-    hudLevelLabel.textContent = LEVEL_NAMES[state.selectedLevel];
+    startLevel(state.selectedLevel);
+  });
+
+  nextLevelBtn.addEventListener("click", () => {
+    playUiBeep(660);
+    if (state.selectedLevel < 3) {
+      startLevel(state.selectedLevel + 1);
+    }
   });
 
   instructionsBtn.addEventListener("click", () => {
@@ -236,6 +255,25 @@ function update(dt) {
     if (doors.checkExitReached(player)) {
       playUiBeep(980);
       state.screen = "complete";
+      tutorialBanner.classList.add("hidden");
+
+      const energyScore = Math.floor(thermopiles.energy);
+      const lifeBonus = state.lives * 50;
+      const totalScore = energyScore + state.activations * 25 + lifeBonus;
+      completeSummary.innerHTML =
+        `Energy: <strong>${energyScore} W</strong> &nbsp;|&nbsp; ` +
+        `Activations: <strong>${state.activations}</strong><br>` +
+        `Lives Bonus: <strong>+${lifeBonus}</strong> &nbsp;|&nbsp; ` +
+        `Total Score: <strong>${totalScore}</strong>`;
+
+      if (state.selectedLevel < 3) {
+        state.unlockedLevel = Math.max(state.unlockedLevel, state.selectedLevel + 1);
+        localStorage.setItem("monsoon_thermopile_unlocked_level", String(state.unlockedLevel));
+        nextLevelBtn.classList.remove("hidden");
+      } else {
+        nextLevelBtn.classList.add("hidden");
+      }
+
       levelCompleteModal.classList.remove("hidden");
     }
 

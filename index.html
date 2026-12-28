@@ -60,11 +60,12 @@
 
     <div id="level-complete-modal" class="ui-overlay hidden" role="dialog" aria-modal="true">
       <div class="modal-panel">
-        <h2>TERRACE POWERED!</h2>
-        <p style="margin-bottom: 18px; color: #cbd5e1;">
-          You energized the auxiliary door and reached the exit.
-        </p>
-        <button id="complete-menu-btn" class="btn btn-primary">RETURN TO MENU</button>
+        <h2 id="complete-title">TERRACE POWERED!</h2>
+        <p id="complete-summary" style="margin-bottom: 18px; color: #cbd5e1; line-height: 1.6;"></p>
+        <div class="menu-actions">
+          <button id="next-level-btn" class="btn btn-primary">NEXT LEVEL</button>
+          <button id="complete-menu-btn" class="btn btn-secondary">RETURN TO MENU</button>
+        </div>
       </div>
     </div>
   </main>
