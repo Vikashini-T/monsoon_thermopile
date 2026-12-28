@@ -122,6 +122,7 @@ function setupMenu() {
     playUiBeep(660);
     state.screen = "playing";
     state.activations = 0;
+    environment.resetHazards();
     player.reset();
     thermopiles.reset();
     embers.reset();
@@ -211,6 +212,11 @@ function update(dt) {
 
     if (doors.justOpened) {
       playUiBeep(880);
+    }
+    if (environment.checkWaterHazard(player)) {
+      playUiBeep(200);
+      player.reset();
+      environment.resetHazards();
     }
     if (doors.checkExitReached(player)) {
       playUiBeep(980);

@@ -45,6 +45,12 @@ export class Environment {
       { x: 350, y: 274, w: 22, h: 48, open: true },
       { x: 760, y: 394, w: 22, h: 48, open: false },
     ];
+
+    // Monsoon runoff overflow zones
+    this.overflowZones = [
+      { x: 240, y: 585, w: 130, maxH: 30, level: 0.25, rate: 0.055 },
+      { x: 840, y: 585, w: 150, maxH: 30, level: 0.35, rate: 0.065 },
+    ];
   }
 
   triggerConveyorReversal() {
@@ -79,6 +85,32 @@ export class Environment {
         drop.x = (drop.x + GAME_CONFIG.width + 80) % GAME_CONFIG.width;
       }
     }
+
+    for (const oz of this.overflowZones) {
+      oz.level = Math.min(1, oz.level + oz.rate * dt);
+    }
+  }
+
+  resetHazards() {
+    this.overflowZones[0].level = 0.2;
+    this.overflowZones[1].level = 0.3;
+  }
+
+  checkWaterHazard(player) {
+    for (const oz of this.overflowZones) {
+      if (oz.level < 0.85) continue;
+      const waterH = Math.round(oz.maxH * oz.level);
+      const waterY = oz.y + oz.maxH - waterH;
+      if (
+        player.x < oz.x + oz.w &&
+        player.x + player.w > oz.x &&
+        player.y < waterY + waterH &&
+        player.y + player.h > waterY
+      ) {
+        return true;
+      }
+    }
+    return false;
   }
 
   getColliders() {
@@ -107,6 +139,7 @@ export class Environment {
     this.drawPlatforms(ctx);
     this.drawBridges(ctx);
     this.drawConveyors(ctx);
+    this.drawOverflowZones(ctx);
     this.drawRain(ctx);
   }
 
@@ -371,6 +404,42 @@ export class Environment {
       ctx.fillStyle = metalLight;
       ctx.fillRect(c.x + 2, c.y + 5, 8, c.h - 10);
       ctx.fillRect(c.x + c.w - 10, c.y + 5, 8, c.h - 10);
+    }
+  }
+
+  drawOverflowZones(ctx) {
+    const { waterDeep, waterMid, waterFoam } = GAME_CONFIG.colors;
+    for (const oz of this.overflowZones) {
+      const h = Math.round(oz.maxH * oz.level);
+      const y = oz.y + oz.maxH - h;
+      const isDanger = oz.level >= 0.85;
+      const isWarning = oz.level >= 0.6 && !isDanger;
+
+      ctx.fillStyle = isDanger ? "#0284c7" : waterDeep;
+      ctx.fillRect(oz.x, y, oz.w, h);
+      ctx.fillStyle = isDanger ? "#38bdf8" : waterMid;
+      ctx.fillRect(oz.x, y, oz.w, Math.min(6, h));
+
+      // Animated surface ripples
+      ctx.fillStyle = waterFoam;
+      const shift = Math.floor((this.time * 45) % 28);
+      for (let rx = oz.x + shift; rx < oz.x + oz.w - 10; rx += 28) {
+        ctx.fillRect(rx, y + 1, 10, 2);
+      }
+
+      if (isWarning || isDanger) {
+        const blink = Math.floor(this.time * 8) % 2 === 0;
+        if (blink || isDanger) {
+          ctx.fillStyle = isDanger ? "#ef4444" : "#facc15";
+          ctx.font = "bold 11px system-ui, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(
+            isDanger ? "FLOOD HAZARD!" : "! OVERFLOW",
+            oz.x + oz.w / 2,
+            oz.y - 8
+          );
+        }
+      }
     }
   }
 
