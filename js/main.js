@@ -21,6 +21,7 @@ const instructionsModal = document.getElementById("instructions-modal");
 const gameHud = document.getElementById("game-hud");
 const hudLevelLabel = document.getElementById("hud-level-label");
 const hudEnergyLabel = document.getElementById("hud-energy-label");
+const hudActivationsLabel = document.getElementById("hud-activations-label");
 const playBtn = document.getElementById("play-btn");
 const instructionsBtn = document.getElementById("instructions-btn");
 const closeInstructionsBtn = document.getElementById("close-instructions-btn");
@@ -40,6 +41,7 @@ const state = {
   screen: "menu", // "menu" | "playing"
   selectedLevel: 1,
   soundEnabled: true,
+  activations: 0,
 };
 
 const input = {
@@ -57,12 +59,25 @@ function setupInput() {
       if (state.screen === "playing") e.preventDefault();
     }
     if ((e.code === "KeyE" || e.code === "KeyF") && state.screen === "playing") {
+      let activated = false;
       if (embers.harvestNear(player, thermopiles)) {
         playUiBeep(820);
+        activated = true;
       } else {
         const action = thermopiles.interactNear(player, environment.sluiceGates);
-        if (action === "stoke") playUiBeep(720);
+        if (action === "stoke") {
+          playUiBeep(720);
+          activated = true;
+        }
         if (action === "gate") playUiBeep(420);
+      }
+
+      if (activated) {
+        state.activations += 1;
+        if (state.activations % 3 === 0) {
+          environment.triggerConveyorReversal();
+          playUiBeep(300);
+        }
       }
     }
   });
@@ -106,6 +121,7 @@ function setupMenu() {
   playBtn.addEventListener("click", () => {
     playUiBeep(660);
     state.screen = "playing";
+    state.activations = 0;
     player.reset();
     thermopiles.reset();
     embers.reset();
@@ -203,6 +219,7 @@ function update(dt) {
     }
 
     hudEnergyLabel.textContent = `ENERGY: ${Math.floor(thermopiles.energy)} W`;
+    hudActivationsLabel.textContent = `ACTIVATIONS: ${state.activations}`;
   }
 }
 

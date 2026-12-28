@@ -32,6 +32,7 @@ export class Environment {
       { x: 410, y: 420, w: 260, h: 22, dir: 1 },
       { x: 520, y: 555, w: 300, h: 22, dir: -1 },
     ];
+    this.reversalWarningTimer = 0;
 
     // Solid terrace retaining walls & sluice structures
     this.walls = [
@@ -46,8 +47,22 @@ export class Environment {
     ];
   }
 
+  triggerConveyorReversal() {
+    this.reversalWarningTimer = 1.2;
+  }
+
   update(dt) {
     this.time += dt;
+
+    if (this.reversalWarningTimer > 0) {
+      this.reversalWarningTimer -= dt;
+      if (this.reversalWarningTimer <= 0) {
+        this.reversalWarningTimer = 0;
+        for (const c of this.conveyors) {
+          c.dir *= -1;
+        }
+      }
+    }
 
     for (const cloud of this.clouds) {
       cloud.x += cloud.speed * dt;
@@ -319,8 +334,11 @@ export class Environment {
     const { woodDark, metalDark, metalLight, accent } = GAME_CONFIG.colors;
 
     for (const c of this.conveyors) {
+      const isWarning =
+        this.reversalWarningTimer > 0 && Math.floor(this.time * 12) % 2 === 0;
+
       // Frame
-      ctx.fillStyle = woodDark;
+      ctx.fillStyle = isWarning ? "#facc15" : woodDark;
       ctx.fillRect(c.x, c.y, c.w, c.h);
 
       // Belt surface
@@ -329,20 +347,25 @@ export class Environment {
 
       // Animated belt cleats
       const shift = Math.floor((this.time * 75 * c.dir) % 24);
-      ctx.fillStyle = accent;
+      ctx.fillStyle = isWarning ? "#ef4444" : accent;
       for (let bx = c.x + 12 + shift; bx < c.x + c.w - 12; bx += 24) {
         if (bx >= c.x + 4 && bx <= c.x + c.w - 8) {
           ctx.fillRect(bx, c.y + 4, 6, c.h - 8);
         }
       }
 
-      // Visual movement direction chevrons
-      ctx.fillStyle = "#bae6fd";
+      // Visual movement direction chevrons or warning
+      ctx.fillStyle = isWarning ? "#facc15" : "#bae6fd";
       ctx.font = "bold 12px system-ui, sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      const arrow = c.dir > 0 ? ">>>" : "<<<";
-      ctx.fillText(arrow, c.x + c.w / 2, c.y + c.h / 2 + 1);
+      const label =
+        this.reversalWarningTimer > 0
+          ? "REVERSING!"
+          : c.dir > 0
+          ? ">>>"
+          : "<<<";
+      ctx.fillText(label, c.x + c.w / 2, c.y + c.h / 2 + 1);
 
       // End rollers
       ctx.fillStyle = metalLight;
