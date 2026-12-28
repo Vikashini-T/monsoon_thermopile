@@ -97,8 +97,9 @@ export class Environment {
       }
     }
 
+    const surgeMultiplier = 1 + Math.min(0.6, this.time * 0.008);
     for (const oz of this.overflowZones) {
-      oz.level = Math.min(1, oz.level + oz.rate * dt);
+      oz.level = Math.min(1, oz.level + oz.rate * surgeMultiplier * dt);
     }
   }
 
