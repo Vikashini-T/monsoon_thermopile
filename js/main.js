@@ -3,6 +3,7 @@ import { AssetManager } from "./assets.js";
 import { Environment } from "./environment.js";
 import { Player } from "./player.js";
 import { ThermopileManager } from "./thermopile.js";
+import { EmberManager } from "./embers.js";
 
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
@@ -10,6 +11,7 @@ const assets = new AssetManager();
 const environment = new Environment();
 const player = new Player();
 const thermopiles = new ThermopileManager();
+const embers = new EmberManager();
 
 // UI Elements
 const menuOverlay = document.getElementById("menu-overlay");
@@ -51,9 +53,13 @@ function setupInput() {
       if (state.screen === "playing") e.preventDefault();
     }
     if ((e.code === "KeyE" || e.code === "KeyF") && state.screen === "playing") {
-      const action = thermopiles.interactNear(player, environment.sluiceGates);
-      if (action === "stoke") playUiBeep(720);
-      if (action === "gate") playUiBeep(420);
+      if (embers.harvestNear(player, thermopiles)) {
+        playUiBeep(820);
+      } else {
+        const action = thermopiles.interactNear(player, environment.sluiceGates);
+        if (action === "stoke") playUiBeep(720);
+        if (action === "gate") playUiBeep(420);
+      }
     }
   });
 
@@ -98,6 +104,7 @@ function setupMenu() {
     state.screen = "playing";
     player.reset();
     thermopiles.reset();
+    embers.reset();
     menuOverlay.classList.add("hidden");
     gameHud.classList.remove("hidden");
     hudLevelLabel.textContent = LEVEL_NAMES[state.selectedLevel];
@@ -163,6 +170,7 @@ function update(dt) {
   environment.update(dt);
   if (state.screen === "playing") {
     player.update(dt, input, environment.getColliders());
+    embers.update(dt);
     thermopiles.update(dt, environment.sluiceGates);
     hudEnergyLabel.textContent = `ENERGY: ${Math.floor(thermopiles.energy)} W`;
   }
@@ -172,6 +180,7 @@ function render() {
   environment.render(ctx);
   if (state.screen === "playing") {
     thermopiles.render(ctx, player, environment.sluiceGates);
+    embers.render(ctx, player);
     player.render(ctx);
   }
 }
