@@ -7,6 +7,90 @@ const ctx = canvas.getContext("2d");
 const assets = new AssetManager();
 const environment = new Environment();
 
+// UI Elements
+const menuOverlay = document.getElementById("menu-overlay");
+const instructionsModal = document.getElementById("instructions-modal");
+const gameHud = document.getElementById("game-hud");
+const hudLevelLabel = document.getElementById("hud-level-label");
+const playBtn = document.getElementById("play-btn");
+const instructionsBtn = document.getElementById("instructions-btn");
+const closeInstructionsBtn = document.getElementById("close-instructions-btn");
+const soundBtn = document.getElementById("sound-btn");
+const backToMenuBtn = document.getElementById("back-to-menu-btn");
+const levelButtons = document.querySelectorAll(".level-btn");
+
+const LEVEL_NAMES = {
+  1: "Level 1: Upper Terrace",
+  2: "Level 2: Monsoon Surge",
+  3: "Level 3: Twin Sluices",
+};
+
+const state = {
+  screen: "menu", // "menu" | "playing"
+  selectedLevel: 1,
+  soundEnabled: true,
+};
+
+function playUiBeep(freq = 520) {
+  if (!state.soundEnabled) return;
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if (!AudioCtx) return;
+  const audioCtx = new AudioCtx();
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = "square";
+  osc.frequency.value = freq;
+  gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.08);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start();
+  osc.stop(audioCtx.currentTime + 0.08);
+}
+
+function setupMenu() {
+  levelButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      levelButtons.forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      state.selectedLevel = Number(btn.dataset.level);
+      playUiBeep(440);
+    });
+  });
+
+  playBtn.addEventListener("click", () => {
+    playUiBeep(660);
+    state.screen = "playing";
+    menuOverlay.classList.add("hidden");
+    gameHud.classList.remove("hidden");
+    hudLevelLabel.textContent = LEVEL_NAMES[state.selectedLevel];
+  });
+
+  instructionsBtn.addEventListener("click", () => {
+    playUiBeep(520);
+    instructionsModal.classList.remove("hidden");
+  });
+
+  closeInstructionsBtn.addEventListener("click", () => {
+    playUiBeep(480);
+    instructionsModal.classList.add("hidden");
+  });
+
+  soundBtn.addEventListener("click", () => {
+    state.soundEnabled = !state.soundEnabled;
+    soundBtn.textContent = `SOUND: ${state.soundEnabled ? "ON" : "OFF"}`;
+    soundBtn.setAttribute("aria-pressed", String(state.soundEnabled));
+    if (state.soundEnabled) playUiBeep(580);
+  });
+
+  backToMenuBtn.addEventListener("click", () => {
+    playUiBeep(400);
+    state.screen = "menu";
+    gameHud.classList.add("hidden");
+    menuOverlay.classList.remove("hidden");
+  });
+}
+
 // Set fixed internal resolution
 canvas.width = GAME_CONFIG.width;
 canvas.height = GAME_CONFIG.height;
@@ -59,6 +143,7 @@ function gameLoop(timestamp) {
 async function init() {
   resizeCanvas();
   window.addEventListener("resize", resizeCanvas);
+  setupMenu();
 
   await assets.loadAll();
   requestAnimationFrame((timestamp) => {

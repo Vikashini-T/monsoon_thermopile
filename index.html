@@ -9,6 +9,45 @@
 <body>
   <main id="game-container">
     <canvas id="gameCanvas"></canvas>
+
+    <div id="menu-overlay" class="ui-overlay">
+      <div class="menu-panel">
+        <p class="menu-subtitle">HILLSIDE SLUICE ARCADE</p>
+        <h1 class="menu-title">Monsoon Thermopile</h1>
+
+        <div class="level-select" role="group" aria-label="Level Selection">
+          <span class="section-label">SELECT TERRACE</span>
+          <div class="level-buttons">
+            <button class="level-btn active" data-level="1">1. Upper Terrace</button>
+            <button class="level-btn" data-level="2">2. Monsoon Surge</button>
+            <button class="level-btn" data-level="3">3. Twin Sluices</button>
+          </div>
+        </div>
+
+        <div class="menu-actions">
+          <button id="play-btn" class="btn btn-primary">PLAY</button>
+          <button id="instructions-btn" class="btn btn-secondary">INSTRUCTIONS</button>
+          <button id="sound-btn" class="btn btn-secondary" aria-pressed="true">SOUND: ON</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="instructions-modal" class="ui-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="instructions-title">
+      <div class="modal-panel">
+        <h2 id="instructions-title">HOW TO PLAY</h2>
+        <ul class="instructions-list">
+          <li>Guide thermal cores across wooden platforms and conveyors.</li>
+          <li>Toggle sluice gates to control monsoon water channels.</li>
+          <li>Keep the thermopile charged without overheating in the rain.</li>
+        </ul>
+        <button id="close-instructions-btn" class="btn btn-primary">GOT IT</button>
+      </div>
+    </div>
+
+    <div id="game-hud" class="hud hidden">
+      <span id="hud-level-label">Level 1: Upper Terrace</span>
+      <button id="back-to-menu-btn" class="btn btn-small">MENU</button>
+    </div>
   </main>
 
   <script type="module" src="js/main.js"></script>
