@@ -4,6 +4,7 @@ import { Environment } from "./environment.js";
 import { Player } from "./player.js";
 import { ThermopileManager } from "./thermopile.js";
 import { EmberManager } from "./embers.js";
+import { DoorManager } from "./doors.js";
 
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
@@ -12,6 +13,7 @@ const environment = new Environment();
 const player = new Player();
 const thermopiles = new ThermopileManager();
 const embers = new EmberManager();
+const doors = new DoorManager();
 
 // UI Elements
 const menuOverlay = document.getElementById("menu-overlay");
@@ -24,6 +26,8 @@ const instructionsBtn = document.getElementById("instructions-btn");
 const closeInstructionsBtn = document.getElementById("close-instructions-btn");
 const soundBtn = document.getElementById("sound-btn");
 const backToMenuBtn = document.getElementById("back-to-menu-btn");
+const levelCompleteModal = document.getElementById("level-complete-modal");
+const completeMenuBtn = document.getElementById("complete-menu-btn");
 const levelButtons = document.querySelectorAll(".level-btn");
 
 const LEVEL_NAMES = {
@@ -105,6 +109,8 @@ function setupMenu() {
     player.reset();
     thermopiles.reset();
     embers.reset();
+    doors.reset(state.selectedLevel);
+    levelCompleteModal.classList.add("hidden");
     menuOverlay.classList.add("hidden");
     gameHud.classList.remove("hidden");
     hudLevelLabel.textContent = LEVEL_NAMES[state.selectedLevel];
@@ -131,6 +137,15 @@ function setupMenu() {
     playUiBeep(400);
     state.screen = "menu";
     gameHud.classList.add("hidden");
+    levelCompleteModal.classList.add("hidden");
+    menuOverlay.classList.remove("hidden");
+  });
+
+  completeMenuBtn.addEventListener("click", () => {
+    playUiBeep(400);
+    state.screen = "menu";
+    gameHud.classList.add("hidden");
+    levelCompleteModal.classList.add("hidden");
     menuOverlay.classList.remove("hidden");
   });
 }
@@ -169,16 +184,32 @@ let lastTime = 0;
 function update(dt) {
   environment.update(dt);
   if (state.screen === "playing") {
-    player.update(dt, input, environment.getColliders());
+    const colliders = environment.getColliders();
+    const doorSolid = doors.getSolidCollider();
+    if (doorSolid) colliders.solids.push(doorSolid);
+
+    player.update(dt, input, colliders);
     embers.update(dt);
     thermopiles.update(dt, environment.sluiceGates);
+    doors.update(dt, thermopiles.energy);
+
+    if (doors.justOpened) {
+      playUiBeep(880);
+    }
+    if (doors.checkExitReached(player)) {
+      playUiBeep(980);
+      state.screen = "complete";
+      levelCompleteModal.classList.remove("hidden");
+    }
+
     hudEnergyLabel.textContent = `ENERGY: ${Math.floor(thermopiles.energy)} W`;
   }
 }
 
 function render() {
   environment.render(ctx);
-  if (state.screen === "playing") {
+  if (state.screen === "playing" || state.screen === "complete") {
+    doors.render(ctx, thermopiles.energy);
     thermopiles.render(ctx, player, environment.sluiceGates);
     embers.render(ctx, player);
     player.render(ctx);
