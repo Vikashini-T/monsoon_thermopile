@@ -53,18 +53,29 @@ export class Environment {
     ];
   }
 
-  triggerConveyorReversal() {
-    this.reversalWarningTimer = 1.2;
+  triggerConveyorReversal(sourceX, sourceY) {
+    let triggeredAny = false;
+    for (const c of this.conveyors) {
+      const cx = c.x + c.w / 2;
+      const cy = c.y + c.h / 2;
+      if (sourceX === undefined || Math.hypot(cx - sourceX, cy - sourceY) < 380) {
+        c.warningTimer = 1.2;
+        triggeredAny = true;
+      }
+    }
+    if (!triggeredAny && this.conveyors.length > 0) {
+      this.conveyors[0].warningTimer = 1.2;
+    }
   }
 
   update(dt) {
     this.time += dt;
 
-    if (this.reversalWarningTimer > 0) {
-      this.reversalWarningTimer -= dt;
-      if (this.reversalWarningTimer <= 0) {
-        this.reversalWarningTimer = 0;
-        for (const c of this.conveyors) {
+    for (const c of this.conveyors) {
+      if (c.warningTimer > 0) {
+        c.warningTimer -= dt;
+        if (c.warningTimer <= 0) {
+          c.warningTimer = 0;
           c.dir *= -1;
         }
       }
@@ -416,7 +427,7 @@ export class Environment {
 
     for (const c of this.conveyors) {
       const isWarning =
-        this.reversalWarningTimer > 0 && Math.floor(this.time * 12) % 2 === 0;
+        (c.warningTimer || 0) > 0 && Math.floor(this.time * 12) % 2 === 0;
 
       // Frame
       ctx.fillStyle = isWarning ? "#facc15" : woodDark;
@@ -441,7 +452,7 @@ export class Environment {
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       const label =
-        this.reversalWarningTimer > 0
+        (c.warningTimer || 0) > 0
           ? "REVERSING!"
           : c.dir > 0
           ? ">>>"

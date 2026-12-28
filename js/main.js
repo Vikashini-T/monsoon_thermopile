@@ -103,7 +103,10 @@ function setupInput() {
       if (activated) {
         state.activations += 1;
         if (state.activations % 3 === 0) {
-          environment.triggerConveyorReversal();
+          environment.triggerConveyorReversal(
+            player.x + player.w / 2,
+            player.y + player.h / 2
+          );
           playUiBeep(300);
         }
       }
@@ -284,10 +287,10 @@ function update(dt) {
     hudWaterLabel.textContent = `🌊 ${waterPct}%`;
     hudWaterLabel.className = waterPct >= 85 ? "hud-danger" : waterPct >= 60 ? "hud-warn" : "";
 
+    const anyReversing = environment.conveyors.some((c) => (c.warningTimer || 0) > 0);
     const convDir = environment.conveyors[0].dir > 0 ? ">>>" : "<<<";
-    hudConveyorLabel.textContent =
-      environment.reversalWarningTimer > 0 ? "⚠️ REVERSING!" : `⇄ ${convDir}`;
-    hudConveyorLabel.className = environment.reversalWarningTimer > 0 ? "hud-warn" : "";
+    hudConveyorLabel.textContent = anyReversing ? "⚠️ REVERSING!" : `⇄ ${convDir}`;
+    hudConveyorLabel.className = anyReversing ? "hud-warn" : "";
 
     if (state.selectedLevel === 1) {
       tutorialBanner.classList.remove("hidden");
