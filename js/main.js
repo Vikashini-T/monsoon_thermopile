@@ -2,18 +2,21 @@ import { GAME_CONFIG } from "./config.js";
 import { AssetManager } from "./assets.js";
 import { Environment } from "./environment.js";
 import { Player } from "./player.js";
+import { ThermopileManager } from "./thermopile.js";
 
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 const assets = new AssetManager();
 const environment = new Environment();
 const player = new Player();
+const thermopiles = new ThermopileManager();
 
 // UI Elements
 const menuOverlay = document.getElementById("menu-overlay");
 const instructionsModal = document.getElementById("instructions-modal");
 const gameHud = document.getElementById("game-hud");
 const hudLevelLabel = document.getElementById("hud-level-label");
+const hudEnergyLabel = document.getElementById("hud-energy-label");
 const playBtn = document.getElementById("play-btn");
 const instructionsBtn = document.getElementById("instructions-btn");
 const closeInstructionsBtn = document.getElementById("close-instructions-btn");
@@ -46,6 +49,11 @@ function setupInput() {
     if (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") {
       input.jump = true;
       if (state.screen === "playing") e.preventDefault();
+    }
+    if ((e.code === "KeyE" || e.code === "KeyF") && state.screen === "playing") {
+      const action = thermopiles.interactNear(player, environment.sluiceGates);
+      if (action === "stoke") playUiBeep(720);
+      if (action === "gate") playUiBeep(420);
     }
   });
 
@@ -89,6 +97,7 @@ function setupMenu() {
     playUiBeep(660);
     state.screen = "playing";
     player.reset();
+    thermopiles.reset();
     menuOverlay.classList.add("hidden");
     gameHud.classList.remove("hidden");
     hudLevelLabel.textContent = LEVEL_NAMES[state.selectedLevel];
@@ -154,12 +163,15 @@ function update(dt) {
   environment.update(dt);
   if (state.screen === "playing") {
     player.update(dt, input, environment.getColliders());
+    thermopiles.update(dt, environment.sluiceGates);
+    hudEnergyLabel.textContent = `ENERGY: ${Math.floor(thermopiles.energy)} W`;
   }
 }
 
 function render() {
   environment.render(ctx);
   if (state.screen === "playing") {
+    thermopiles.render(ctx, player, environment.sluiceGates);
     player.render(ctx);
   }
 }
